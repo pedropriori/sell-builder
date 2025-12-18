@@ -1,0 +1,148 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(uuid())
+  name          String
+  email         String   @unique
+  passwordHash  String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  projects      Project[]
+}
+
+model Project {
+  id               String   @id @default(uuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id])
+  
+  title            String
+  appName          String
+  appType          AppType
+  customAppType    String?
+  targetAudience   String
+  niche            Niche
+  customNiche      String?
+  colorScheme      ColorScheme
+  selectedFeatures String[]
+
+  promptVersions   PromptVersion[]
+  leadsSearches    LeadSearch[]
+  contracts        Contract[]
+  
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+enum AppType {
+  CRM
+  MARKETPLACE
+  ECOMMERCE
+  SOCIAL_NETWORK
+  SAAS
+  LANDING_PAGE
+  OTHER
+}
+
+enum Niche {
+  HEALTH
+  EDUCATION
+  FINANCE
+  REAL_ESTATE
+  RETAIL
+  TECHNOLOGY
+  OTHER
+}
+
+enum ColorScheme {
+  MODERN_DARK
+  ELEGANT_LIGHT
+  VIBRANT_BLUE
+  PROFESSIONAL_GRAY
+  WARM_ORANGE
+}
+
+model PromptTemplate {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  name      String
+  body      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  versions  PromptVersion[]
+}
+
+model PromptVersion {
+  id              String   @id @default(uuid())
+  projectId       String
+  project         Project  @relation(fields: [projectId], references: [id])
+  templateKey     String
+  template        PromptTemplate @relation(fields: [templateKey], references: [key])
+  renderedText    String
+  variablesSnapshot Json
+  createdAt       DateTime @default(now())
+}
+
+model LeadSearch {
+  id              String   @id @default(uuid())
+  projectId       String
+  project         Project  @relation(fields: [projectId], references: [id])
+  city            String
+  state           String
+  establishmentType String
+  limit           Int
+  querySnapshot   Json
+  createdAt       DateTime @default(now())
+  leads           Lead[]
+}
+
+model Lead {
+  id           String     @id @default(uuid())
+  leadSearchId String
+  leadSearch   LeadSearch @relation(fields: [leadSearchId], references: [id])
+  name         String
+  category     String?
+  address      String?
+  phone        String?
+  website      String?
+  lat          Float?
+  lon          Float?
+  
+  // Smart Prospecting Fields
+  score        Int        @default(0)
+  status       String     @default("NEW") // NEW, QUALIFIED, CONTACTED, DISCARDED
+  tags         String[]   
+  prospectInfo Json?      // Enriched data
+  
+  raw          Json
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @default(now()) @updatedAt
+}
+
+model ContractTemplate {
+  id        String   @id @default(uuid())
+  name      String
+  format    String // DOCX, PDF
+  body      String // text or path to file
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  contracts Contract[]
+}
+
+model Contract {
+  id              String   @id @default(uuid())
+  projectId       String
+  project         Project  @relation(fields: [projectId], references: [id])
+  templateId      String
+  template        ContractTemplate @relation(fields: [templateId], references: [id])
+  variablesSnapshot Json
+  fileUrl         String?
+  createdAt       DateTime @default(now())
+}
